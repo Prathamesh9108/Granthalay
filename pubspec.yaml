@@ -1,6 +1,8 @@
 name: granthalay
 flutter_launcher_icons:
   android: true
+  ios: true
+  remove_alpha_ios: true
   image_path: "assets/Granthalay_app_icon.png"
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to

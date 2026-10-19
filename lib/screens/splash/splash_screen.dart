@@ -80,7 +80,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Image.asset(
-                    'assets/granthalay_logo.png',
+                    AppConstants.appLogo,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => const Center(
                       child: Icon(

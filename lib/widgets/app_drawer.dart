@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
+import '../core/constants/app_constants.dart';
 import '../core/localization/locale_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../core/routing/app_routes.dart';
@@ -54,7 +55,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Image.asset(
-                      'assets/granthalay_logo.png',
+                      AppConstants.appLogo,
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -73,7 +74,9 @@ class AppDrawer extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'श्रावकरत्न सप्तम प्रतिमाधारी\nवसंत दादाश्री जिनवाणी महाग्रंथालय',
+                          localeProvider.isMarathi
+                              ? AppConstants.fullLibraryNameMr
+                              : AppConstants.fullLibraryNameEn,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -177,34 +180,7 @@ class AppDrawer extends StatelessWidget {
                   ),
                   const Spacer(),
                   TextButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: Text(l10n.logout),
-                          content: Text(l10n.logoutConfirm),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: Text(l10n.cancel),
-                            ),
-                            ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                Navigator.pushNamedAndRemoveUntil(
-                                  context,
-                                  AppRoutes.login,
-                                  (route) => false,
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-                              child: Text(l10n.logout),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                    onPressed: () => _confirmLogout(context),
                     icon: const Icon(Icons.logout, size: 16, color: AppColors.error),
                     label: Text(l10n.logout, style: const TextStyle(color: AppColors.error)),
                   ),
@@ -213,6 +189,39 @@ class AppDrawer extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _confirmLogout(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.logout),
+        content: Text(l10n.logoutConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              if (onLogout != null) {
+                onLogout!();
+              } else {
+                Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
+                  AppRoutes.login,
+                  (route) => false,
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            child: Text(l10n.logout),
+          ),
+        ],
       ),
     );
   }

@@ -286,24 +286,50 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
         categoryDistribution: categoryMap,
       );
     } else {
+      int localOverdue = 0;
+      int localIssued = 0;
+      int localReturned = 0;
+      for (var r in _records) {
+        if (r.isReturned) {
+          localReturned++;
+        } else {
+          localIssued++;
+          if (r.isCurrentlyOverdue) {
+            localOverdue++;
+          }
+        }
+      }
+
+      DashboardStats? stats;
       try {
         final response = await _apiService.get('/dashboard/statistics');
         if (response != null && response is Map<String, dynamic>) {
-          return DashboardStats.fromJson(response);
+          stats = DashboardStats.fromJson(response);
         }
       } catch (_) {
         try {
           final response = await _apiService.get('/dashboard/stats');
           if (response != null && response is Map<String, dynamic>) {
-            return DashboardStats.fromJson(response);
+            stats = DashboardStats.fromJson(response);
           }
         } catch (_) {}
       }
 
-      // Fallback: calculate stats from loaded book and member lists
+      if (stats != null) {
+        final effectiveOverdue = stats.overdueBooks > localOverdue ? stats.overdueBooks : localOverdue;
+        final effectiveIssued = stats.issuedBooks > localIssued ? stats.issuedBooks : localIssued;
+        final effectiveReturned = stats.totalReturned > localReturned ? stats.totalReturned : localReturned;
+        return stats.copyWith(
+          overdueBooks: effectiveOverdue,
+          issuedBooks: effectiveIssued,
+          totalReturned: effectiveReturned,
+        );
+      }
+
+      // Fallback: calculate stats from loaded book, member, and record lists
       final books = _bookRepository.books;
       final members = _memberRepository.members;
-      if (books.isNotEmpty || members.isNotEmpty) {
+      if (books.isNotEmpty || members.isNotEmpty || _records.isNotEmpty) {
         int totalCopies = 0;
         int availableCopies = 0;
         for (var b in books) {
@@ -314,10 +340,10 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
           totalBooks: books.length,
           totalCopies: totalCopies > 0 ? totalCopies : books.length,
           availableCopies: availableCopies,
-          issuedBooks: (totalCopies - availableCopies) > 0 ? (totalCopies - availableCopies) : 0,
+          issuedBooks: localIssued > 0 ? localIssued : ((totalCopies - availableCopies) > 0 ? (totalCopies - availableCopies) : 0),
           totalMembers: members.length,
-          overdueBooks: 0,
-          totalReturned: 0,
+          overdueBooks: localOverdue,
+          totalReturned: localReturned,
         );
       }
       return DashboardStats.empty();

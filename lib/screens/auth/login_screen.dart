@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/localization/locale_provider.dart';
 import '../../core/routing/app_routes.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -18,8 +19,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController(text: 'librarian');
-  final _passwordController = TextEditingController(text: 'admin123');
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
 
@@ -33,12 +34,35 @@ class _LoginScreenState extends State<LoginScreen> {
   void _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text.trim();
+
     setState(() {
       _isLoading = true;
     });
 
     // Simulated short authentication delay for realistic UX
-    await Future.delayed(const Duration(milliseconds: 600));
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    // Security credential check: username must be 'admin' and password must be 'admin123'
+    if (username.toLowerCase() != 'admin' || password != 'admin123') {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.localeProvider.isMarathi
+                  ? 'चुकीचे वापरकर्ता नाव किंवा पासवर्ड! कृपया पुन्हा तपासा.'
+                  : 'Invalid username or password! Please check and try again.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
 
     if (mounted) {
       setState(() {
@@ -123,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: Image.asset(
-                            'assets/granthalay_logo.png',
+                            AppConstants.appLogo,
                             fit: BoxFit.contain,
                           ),
                         ),
@@ -137,10 +161,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'श्रावकरत्न सप्तम प्रतिमाधारी\nवसंत दादाश्री जिनवाणी महाग्रंथालय',
+                        Text(
+                          widget.localeProvider.isMarathi
+                              ? AppConstants.fullLibraryNameMr
+                              : AppConstants.fullLibraryNameEn,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textSecondary,
@@ -194,6 +220,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           // Username field
                           TextFormField(
                             controller: _usernameController,
+                            enableSuggestions: false,
+                            autocorrect: false,
                             decoration: InputDecoration(
                               labelText: l10n.username,
                               prefixIcon: const Icon(Icons.person_outline, color: AppColors.primary),
@@ -211,6 +239,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
+                            enableSuggestions: false,
+                            autocorrect: false,
                             decoration: InputDecoration(
                               labelText: l10n.password,
                               prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),

@@ -284,19 +284,36 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
   }
 
   Future<void> _pickDate(bool isIssue) async {
-    final initialDate = isIssue ? _issueDate : _dueDate;
+    final libraryFoundedDate = DateTime(2018, 1, 1);
+    final maxDate = DateTime(2040, 12, 31);
+
+    final firstDate = isIssue ? libraryFoundedDate : _issueDate;
+    final lastDate = maxDate;
+
+    DateTime initialDate = isIssue ? _issueDate : _dueDate;
+    if (initialDate.isBefore(firstDate)) {
+      initialDate = firstDate;
+    } else if (initialDate.isAfter(lastDate)) {
+      initialDate = lastDate;
+    }
+
     final picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 60)),
-      lastDate: DateTime.now().add(const Duration(days: 120)),
+      firstDate: firstDate,
+      lastDate: lastDate,
+      helpText: isIssue
+          ? 'वाटप दिनांक निवडा (Select Issue Date)'
+          : 'परत दिनांक निवडा (Select Due Date)',
     );
 
     if (picked != null) {
       setState(() {
         if (isIssue) {
           _issueDate = picked;
-          if (_dueDate.isBefore(_issueDate)) {
+          // When issue date changes, if the previous due date was before the new issue date,
+          // or if the user changed the issue date to a past year, adjust due date to 14 days after issue date
+          if (_dueDate.isBefore(_issueDate) || _dueDate.difference(_issueDate).inDays > 180) {
             _dueDate = _issueDate.add(const Duration(days: 14));
           }
         } else {
@@ -405,24 +422,29 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
         title: Text(l10n.issueBookTitle),
       ),
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: AppColors.border, width: 1)),
         ),
-        child: ElevatedButton.icon(
-          onPressed: _isSubmitting ? null : _handleConfirmIssue,
-          icon: const Icon(Icons.check_circle_outline),
-          label: _isSubmitting
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                )
-              : Text(
-                  l10n.confirmIssueButton,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: ElevatedButton.icon(
+              onPressed: _isSubmitting ? null : _handleConfirmIssue,
+              icon: const Icon(Icons.check_circle_outline),
+              label: _isSubmitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(
+                      l10n.confirmIssueButton,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+            ),
+          ),
         ),
       ),
       body: SingleChildScrollView(
@@ -555,7 +577,7 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                             const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.primary),
                             const SizedBox(width: 8),
                             Text(
-                              '${_issueDate.day}/${_issueDate.month}/${_issueDate.year}',
+                              '${_issueDate.day.toString().padLeft(2, '0')}/${_issueDate.month.toString().padLeft(2, '0')}/${_issueDate.year}',
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                           ],
@@ -582,7 +604,7 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                             const Icon(Icons.event_available_outlined, size: 16, color: AppColors.error),
                             const SizedBox(width: 8),
                             Text(
-                              '${_dueDate.day}/${_dueDate.month}/${_dueDate.year}',
+                              '${_dueDate.day.toString().padLeft(2, '0')}/${_dueDate.month.toString().padLeft(2, '0')}/${_dueDate.year}',
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                           ],
@@ -593,6 +615,87 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            // Quick Duration / Past presets
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.today_rounded, size: 14, color: AppColors.primary),
+                  label: const Text('आज (Today)', style: TextStyle(fontSize: 12)),
+                  backgroundColor: AppColors.surfaceVariant,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  onPressed: () {
+                    setState(() {
+                      _issueDate = DateTime.now();
+                      _dueDate = _issueDate.add(const Duration(days: 14));
+                    });
+                  },
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.history_rounded, size: 14, color: AppColors.secondary),
+                  label: const Text('स्थापना वर्ष (२०१८)', style: TextStyle(fontSize: 12)),
+                  backgroundColor: AppColors.secondaryContainer.withOpacity(0.5),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  onPressed: () {
+                    setState(() {
+                      _issueDate = DateTime(2018, 6, 18);
+                      _dueDate = _issueDate.add(const Duration(days: 14));
+                    });
+                  },
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.add_circle_outline, size: 14, color: AppColors.primary),
+                  label: const Text('+१४ दिवस', style: TextStyle(fontSize: 12)),
+                  backgroundColor: AppColors.surfaceVariant,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  onPressed: () {
+                    setState(() {
+                      _dueDate = _issueDate.add(const Duration(days: 14));
+                    });
+                  },
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.add_circle_outline, size: 14, color: AppColors.primary),
+                  label: const Text('+३० दिवस', style: TextStyle(fontSize: 12)),
+                  backgroundColor: AppColors.surfaceVariant,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  onPressed: () {
+                    setState(() {
+                      _dueDate = _issueDate.add(const Duration(days: 30));
+                    });
+                  },
+                ),
+              ],
+            ),
+            if (_issueDate.isBefore(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day))) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFFFD54F)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.history_rounded, size: 16, color: Color(0xFFB78103)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'मागील वाटप नोंद (${_issueDate.year}) • Past issue entry from ${_issueDate.year}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF784107),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
 
             const SizedBox(height: 24),
 
@@ -633,9 +736,20 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Text(l10n.issueDate, style: const TextStyle(color: AppColors.textSecondary)),
+                      Text(
+                        '${_issueDate.day.toString().padLeft(2, '0')}/${_issueDate.month.toString().padLeft(2, '0')}/${_issueDate.year}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
                       Text(l10n.dueDate, style: const TextStyle(color: AppColors.textSecondary)),
                       Text(
-                        '${_dueDate.day}/${_dueDate.month}/${_dueDate.year}',
+                        '${_dueDate.day.toString().padLeft(2, '0')}/${_dueDate.month.toString().padLeft(2, '0')}/${_dueDate.year}',
                         style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
                       ),
                     ],

@@ -24,6 +24,7 @@ import 'screens/issue_return/issue_book_screen.dart';
 import 'screens/issue_return/return_book_screen.dart';
 import 'screens/issue_return/currently_issued_screen.dart';
 import 'screens/issue_return/overdue_books_screen.dart';
+import 'screens/issue_return/returned_books_screen.dart';
 import 'screens/search/search_person_screen.dart';
 import 'screens/history/borrowing_history_screen.dart';
 import 'screens/reports/reports_screen.dart';
@@ -189,6 +190,11 @@ class GranthalayApp extends StatelessWidget {
               case AppRoutes.reports:
                 return MaterialPageRoute(
                   builder: (_) => ReportsScreen(borrowingRepository: borrowingRepository),
+                );
+
+              case AppRoutes.returnedBooks:
+                return MaterialPageRoute(
+                  builder: (_) => ReturnedBooksScreen(borrowingRepository: borrowingRepository),
                 );
 
               case AppRoutes.settings:

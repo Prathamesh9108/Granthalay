@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/routing/app_routes.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../models/dashboard_stats.dart';
@@ -73,7 +74,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context);
+    final isMarathi = locale.languageCode == 'mr';
     final recentRecords = widget.borrowingRepository.records.take(5).toList();
+    final localOverdueCount = widget.borrowingRepository.records.where((r) => r.isCurrentlyOverdue).length;
+    final displayOverdue = _stats.overdueBooks > localOverdueCount ? _stats.overdueBooks : localOverdueCount;
+    final localReturnedCount = widget.borrowingRepository.records.where((r) => r.isReturned).length;
+    final displayReturned = _stats.totalReturned > localReturnedCount ? _stats.totalReturned : localReturnedCount;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -148,15 +154,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Image.asset(
-                        'assets/granthalay_logo.png',
+                        AppConstants.appLogo,
                         fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'श्रावकरत्न सप्तम प्रतिमाधारी\nवसंत दादाश्री जिनवाणी महाग्रंथालय',
-                        style: TextStyle(
+                        isMarathi
+                            ? AppConstants.fullLibraryNameMr
+                            : AppConstants.fullLibraryNameEn,
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -213,7 +221,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       StatisticCard(
                         title: l10n.overdueBooks,
-                        value: _stats.overdueBooks.toString(),
+                        value: displayOverdue.toString(),
                         icon: Icons.warning_amber_rounded,
                         color: AppColors.error,
                         backgroundColor: AppColors.errorBg,
@@ -221,10 +229,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       StatisticCard(
                         title: l10n.reportTotalReturns,
-                        value: _stats.totalReturned.toString(),
+                        value: displayReturned.toString(),
                         icon: Icons.assignment_turned_in_rounded,
                         color: const Color(0xFF6366F1),
-                        onTap: () => Navigator.pushNamed(context, AppRoutes.reports),
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.returnedBooks),
                       ),
                     ],
                   );

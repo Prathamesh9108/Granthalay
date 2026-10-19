@@ -112,25 +112,30 @@ class _BookDetailsScreenState extends State<BookDetailsScreen> {
         ],
       ),
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: AppColors.border, width: 1)),
         ),
-        child: ElevatedButton.icon(
-          onPressed: _book.isAvailable
-              ? () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.issueBook,
-                    arguments: {'book': _book},
-                  );
-                }
-              : null,
-          icon: const Icon(Icons.outbox_rounded),
-          label: Text(
-            _book.isAvailable ? l10n.quickIssueBook : l10n.statusUnavailable,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: ElevatedButton.icon(
+              onPressed: _book.isAvailable
+                  ? () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.issueBook,
+                        arguments: {'book': _book},
+                      );
+                    }
+                  : null,
+              icon: const Icon(Icons.outbox_rounded),
+              label: Text(
+                _book.isAvailable ? l10n.quickIssueBook : l10n.statusUnavailable,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
           ),
         ),
       ),

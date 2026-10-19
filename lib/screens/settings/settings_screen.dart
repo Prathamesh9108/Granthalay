@@ -41,8 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
               Navigator.pop(ctx);
-              Navigator.pushNamedAndRemoveUntil(
-                context,
+              Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
                 AppRoutes.login,
                 (route) => false,
               );
@@ -58,6 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final currentLocale = widget.localeProvider.locale;
+    final isMarathi = currentLocale.languageCode == 'mr';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -159,7 +159,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: Image.asset(
-                          'assets/granthalay_logo.png',
+                          AppConstants.appLogo,
                           fit: BoxFit.contain,
                         ),
                       ),
@@ -175,28 +175,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
                   const Divider(height: 24),
-                  const _InfoItem(
-                    label: 'ग्रंथालय',
-                    value: 'श्रावकरत्न सप्तम प्रतिमाधारी\nवसंत दादाश्री जिनवाणी महाग्रंथालय',
+                  _InfoItem(
+                    label: isMarathi ? 'ग्रंथालय' : 'Library',
+                    value: isMarathi
+                        ? AppConstants.fullLibraryNameMr
+                        : AppConstants.fullLibraryNameEn,
                   ),
-                  const _InfoItem(label: 'स्थापना', value: '18-06-2018'),
-                  const _InfoItem(label: 'गाव', value: 'कोथळी'),
-                  const _InfoItem(label: 'पत्ता', value: 'ता. शिरोळ जि. कोल्हापूर (महाराष्ट्र)'),
+                  _InfoItem(
+                    label: isMarathi ? 'स्थापना' : 'Established',
+                    value: AppConstants.libraryEstablishmentDate,
+                  ),
+                  _InfoItem(
+                    label: isMarathi ? 'गाव' : 'Village',
+                    value: isMarathi
+                        ? AppConstants.libraryVillageMr
+                        : AppConstants.libraryVillageEn,
+                  ),
+                  _InfoItem(
+                    label: isMarathi ? 'पत्ता' : 'Address',
+                    value: isMarathi
+                        ? AppConstants.libraryAddressMr
+                        : AppConstants.libraryAddressEn,
+                  ),
                   const SizedBox(height: 8),
                   const Divider(height: 16),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4.0),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4.0),
                     child: Text(
-                      'संपर्क',
-                      style: TextStyle(
+                      isMarathi ? 'संपर्क' : 'Contact',
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
                       ),
                     ),
                   ),
-                  const _ContactRow(name: 'निलेश', phone: '9011441477'),
-                  const _ContactRow(name: 'सचिन', phone: '9075086108'),
+                  _ContactRow(
+                    name: isMarathi
+                        ? AppConstants.contactNileshNameMr
+                        : AppConstants.contactNileshNameEn,
+                    phone: AppConstants.contactNileshPhone,
+                  ),
+                  _ContactRow(
+                    name: isMarathi
+                        ? AppConstants.contactSachinNameMr
+                        : AppConstants.contactSachinNameEn,
+                    phone: AppConstants.contactSachinPhone,
+                  ),
                   const Divider(height: 20),
                   _InfoItem(label: l10n.appVersion, value: AppConstants.appVersion),
                 ],

@@ -137,45 +137,50 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
         ],
       ),
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
         decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: AppColors.border, width: 1)),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.borrowingHistory,
-                    arguments: {
-                      'memberId': _member.id,
-                      'memberName': _member.displayName(locale),
-                      'memberCode': _member.memberCode,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.borrowingHistory,
+                        arguments: {
+                          'memberId': _member.id,
+                          'memberName': _member.displayName(locale),
+                          'memberCode': _member.memberCode,
+                        },
+                      );
                     },
-                  );
-                },
-                icon: const Icon(Icons.history_rounded, size: 18),
-                label: Text(l10n.viewBorrowHistory),
-              ),
+                    icon: const Icon(Icons.history_rounded, size: 18),
+                    label: Text(l10n.viewBorrowHistory),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.issueBook,
+                        arguments: {'member': _member},
+                      );
+                    },
+                    icon: const Icon(Icons.outbox_rounded, size: 18),
+                    label: Text(l10n.quickIssueBook),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.issueBook,
-                    arguments: {'member': _member},
-                  );
-                },
-                icon: const Icon(Icons.outbox_rounded, size: 18),
-                label: Text(l10n.quickIssueBook),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
       body: RefreshIndicator(

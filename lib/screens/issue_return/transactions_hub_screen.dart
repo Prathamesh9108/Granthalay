@@ -149,17 +149,6 @@ class _TransactionsHubScreenState extends State<TransactionsHubScreen> with Sing
               }
             },
           ),
-          IconButton(
-            tooltip: 'Refresh',
-            icon: _isRefreshing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh_rounded),
-            onPressed: _isRefreshing ? null : _fetchRecords,
-          ),
         ],
         bottom: TabBar(
           controller: _tabController,

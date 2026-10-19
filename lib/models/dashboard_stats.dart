@@ -52,6 +52,28 @@ class DashboardStats {
     );
   }
 
+  DashboardStats copyWith({
+    int? totalBooks,
+    int? totalCopies,
+    int? availableCopies,
+    int? issuedBooks,
+    int? totalMembers,
+    int? overdueBooks,
+    int? totalReturned,
+    Map<String, int>? categoryDistribution,
+  }) {
+    return DashboardStats(
+      totalBooks: totalBooks ?? this.totalBooks,
+      totalCopies: totalCopies ?? this.totalCopies,
+      availableCopies: availableCopies ?? this.availableCopies,
+      issuedBooks: issuedBooks ?? this.issuedBooks,
+      totalMembers: totalMembers ?? this.totalMembers,
+      overdueBooks: overdueBooks ?? this.overdueBooks,
+      totalReturned: totalReturned ?? this.totalReturned,
+      categoryDistribution: categoryDistribution ?? this.categoryDistribution,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'totalBooks': totalBooks,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/localization/locale_provider.dart';
+import '../core/routing/app_routes.dart';
 import '../services/api_service.dart';
 import '../repositories/book_repository.dart';
 import '../repositories/member_repository.dart';
@@ -72,6 +73,12 @@ class _MainLayoutState extends State<MainLayout> {
       drawer: AppDrawer(
         localeProvider: widget.localeProvider,
         apiService: widget.apiService,
+        onLogout: () {
+          Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
+            AppRoutes.login,
+            (route) => false,
+          );
+        },
       ),
       body: IndexedStack(
         index: _currentIndex,

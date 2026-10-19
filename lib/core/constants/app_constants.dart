@@ -3,6 +3,27 @@ class AppConstants {
   static const String appNameEn = 'Granthalay';
   static const String appVersion = '1.0.0';
 
+  // Asset Paths
+  static const String appLogo = 'assets/granthalay_logo.png';
+  static const String appIcon = 'assets/Granthalay_app_icon.png';
+
+  // Library Information (Bilingual)
+  static const String fullLibraryNameMr =
+      'श्रावकरत्न सप्तम प्रतिमाधारी\nवसंत दादाश्री जिनवाणी महाग्रंथालय';
+  static const String fullLibraryNameEn =
+      'Shravakratna Saptam Pratimidhari\nVasant Dadashree Jinwani Mahagranthalay';
+  static const String libraryVillageMr = 'कोथळी';
+  static const String libraryVillageEn = 'Kothali';
+  static const String libraryAddressMr = 'ता. शिरोळ जि. कोल्हापूर (महाराष्ट्र)';
+  static const String libraryAddressEn = 'Tal. Shirol, Dist. Kolhapur (Maharashtra)';
+  static const String libraryEstablishmentDate = '18-06-2018';
+  static const String contactNileshNameMr = 'निलेश';
+  static const String contactNileshNameEn = 'Nilesh';
+  static const String contactNileshPhone = '9011441477';
+  static const String contactSachinNameMr = 'सचिन';
+  static const String contactSachinNameEn = 'Sachin';
+  static const String contactSachinPhone = '9075086108';
+
   // Storage Keys
   static const String keySelectedLanguage = 'selected_language';
   static const String keyApiBaseUrl = 'api_base_url';
