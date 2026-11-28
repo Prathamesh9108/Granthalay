@@ -26,18 +26,29 @@ class ApiService extends ChangeNotifier {
     _loadConfig();
   }
 
+  static const Duration _cloudRequestTimeout = Duration(seconds: 60);
+  static const Duration _localRequestTimeout = Duration(milliseconds: 2500);
+
+  bool _isLocalDevUrl(String url) {
+    return url.contains('192.168.1.16') ||
+        url.contains('10.0.2.2') ||
+        url.contains('192.168.1.46') ||
+        url.contains('localhost') ||
+        url.contains('127.0.0.1');
+  }
+
+  bool _shouldMigrateToCloudDefault(String url) {
+    return _isLocalDevUrl(url) || url.contains('up.railway.app');
+  }
+
   Future<void> _loadConfig() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedUrl = prefs.getString(AppConstants.keyApiBaseUrl);
       final savedDemoMode = prefs.getBool(AppConstants.keyIsDemoMode);
       if (savedUrl != null && savedUrl.isNotEmpty) {
-        // Auto-migrate stale local/emulator/localhost URLs to current cloud default
-        if (savedUrl.contains('192.168.1.16') ||
-            savedUrl.contains('10.0.2.2') ||
-            savedUrl.contains('192.168.1.46') ||
-            savedUrl.contains('localhost') ||
-            savedUrl.contains('127.0.0.1')) {
+        // Auto-migrate stale local/emulator/localhost/Railway URLs to current Render default
+        if (_shouldMigrateToCloudDefault(savedUrl)) {
           _baseUrl = AppConstants.defaultApiBaseUrl;
           await prefs.setString(AppConstants.keyApiBaseUrl, _baseUrl);
         } else {
@@ -107,25 +118,30 @@ class ApiService extends ChangeNotifier {
   }
 
   Future<dynamic> _executeWithFallback(Future<http.Response> Function(String baseUrl) requestFn) async {
+    final isLocal = _isLocalDevUrl(_baseUrl);
+    final timeout = isLocal ? _localRequestTimeout : _cloudRequestTimeout;
     try {
-      final response = await requestFn(_baseUrl).timeout(const Duration(milliseconds: 2500));
+      final response = await requestFn(_baseUrl).timeout(timeout);
       return _processResponse(response);
+    } on ApiException {
+      rethrow;
     } catch (e) {
-      // If primary URL failed, try alternative URL (localhost <-> wifi IP)
-      final fallbackUrl = _baseUrl.contains('localhost')
-          ? AppConstants.defaultWifiUrl
-          : AppConstants.defaultLocalhostUrl;
-      if (_baseUrl != fallbackUrl) {
-        try {
-          final fallbackResponse = await requestFn(fallbackUrl).timeout(const Duration(milliseconds: 2500));
-          _baseUrl = fallbackUrl;
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(AppConstants.keyApiBaseUrl, _baseUrl);
-          notifyListeners();
-          return _processResponse(fallbackResponse);
-        } catch (_) {}
+      // Only fall back between localhost and Wi-Fi IP when developing locally
+      if (isLocal) {
+        final fallbackUrl = _baseUrl.contains('localhost')
+            ? AppConstants.defaultWifiUrl
+            : AppConstants.defaultLocalhostUrl;
+        if (_baseUrl != fallbackUrl) {
+          try {
+            final fallbackResponse = await requestFn(fallbackUrl).timeout(_localRequestTimeout);
+            _baseUrl = fallbackUrl;
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString(AppConstants.keyApiBaseUrl, _baseUrl);
+            notifyListeners();
+            return _processResponse(fallbackResponse);
+          } catch (_) {}
+        }
       }
-      if (e is ApiException) rethrow;
       throw ApiException('Cannot reach Spring Boot server at $_baseUrl: $e');
     }
   }
