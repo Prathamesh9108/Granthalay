@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:granthalay/core/constants/app_constants.dart';
 import 'package:granthalay/models/borrow_record.dart';
 import 'package:granthalay/services/api_service.dart';
 import 'package:granthalay/repositories/book_repository.dart';
@@ -6,6 +8,41 @@ import 'package:granthalay/repositories/member_repository.dart';
 import 'package:granthalay/repositories/borrowing_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('ApiService Render Configuration Tests', () {
+    test('Default API base URL points to Render backend', () {
+      expect(
+        AppConstants.defaultApiBaseUrl,
+        'https://granthalay-backend-oqgs.onrender.com/api',
+      );
+      expect(
+        AppConstants.renderUrl,
+        'https://granthalay-backend-oqgs.onrender.com/api',
+      );
+    });
+
+    test('Migrates saved legacy Railway URL to Render backend URL', () async {
+      SharedPreferences.setMockInitialValues({
+        AppConstants.keyApiBaseUrl:
+            'https://practical-kindness-production-f75a.up.railway.app/api',
+      });
+
+      final apiService = ApiService();
+      await apiService.ensureInitialized();
+
+      expect(
+        apiService.baseUrl,
+        'https://granthalay-backend-oqgs.onrender.com/api',
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString(AppConstants.keyApiBaseUrl),
+        'https://granthalay-backend-oqgs.onrender.com/api',
+      );
+    });
+  });
+
   group('Granthalay Repository & Demo State Tests', () {
     late ApiService apiService;
     late BookRepositoryImpl bookRepo;
@@ -13,7 +50,8 @@ void main() {
     late BorrowingRepositoryImpl borrowingRepo;
 
     setUp(() {
-      apiService = ApiService();
+      SharedPreferences.setMockInitialValues({});
+      apiService = ApiService(isDemoMode: true);
       bookRepo = BookRepositoryImpl(apiService);
       memberRepo = MemberRepositoryImpl(apiService);
       borrowingRepo = BorrowingRepositoryImpl(apiService, bookRepo, memberRepo);

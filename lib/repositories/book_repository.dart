@@ -19,6 +19,7 @@ class BookRepositoryImpl extends ChangeNotifier implements BookRepository {
   List<Book> _books = [];
   bool _isLoading = false;
   String? _errorMessage;
+  Future<List<Book>>? _inFlightGetBooks;
 
   @override
   List<Book> get books => List.unmodifiable(_books);
@@ -61,6 +62,12 @@ class BookRepositoryImpl extends ChangeNotifier implements BookRepository {
       return _books;
     }
 
+    return _inFlightGetBooks ??= _fetchBooks().whenComplete(() {
+      _inFlightGetBooks = null;
+    });
+  }
+
+  Future<List<Book>> _fetchBooks() async {
     _isLoading = true;
     _errorMessage = null;
 

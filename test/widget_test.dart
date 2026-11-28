@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:granthalay/app.dart';
+import 'package:granthalay/core/constants/app_constants.dart';
 import 'package:granthalay/core/localization/locale_provider.dart';
 import 'package:granthalay/services/api_service.dart';
 import 'package:granthalay/repositories/book_repository.dart';
@@ -11,9 +13,13 @@ import 'package:granthalay/screens/books/add_edit_book_screen.dart';
 import 'package:granthalay/screens/members/add_edit_member_screen.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('GranthalayApp initializes, displays splash, and transitions to login in Marathi', (WidgetTester tester) async {
     final localeProvider = LocaleProvider();
-    final apiService = ApiService();
+    final apiService = ApiService(isDemoMode: true);
     final bookRepository = BookRepositoryImpl(apiService);
     final memberRepository = MemberRepositoryImpl(apiService);
     final borrowingRepository = BorrowingRepositoryImpl(
@@ -42,7 +48,7 @@ void main() {
 
     // Verify it reached Login Screen with Marathi title and login controls
     expect(find.text('ग्रंथालय'), findsWidgets);
-    expect(find.text('वसंत दादाश्री जिनवाणी महाग्रंथालय'), findsWidgets);
+    expect(find.text(AppConstants.fullLibraryNameMr), findsWidgets);
   });
 
   testWidgets('DashboardScreen renders without overflow on 400px mobile width', (WidgetTester tester) async {
@@ -51,7 +57,7 @@ void main() {
     addTearDown(() => tester.view.resetPhysicalSize());
 
     final localeProvider = LocaleProvider();
-    final apiService = ApiService();
+    final apiService = ApiService(isDemoMode: true);
     final bookRepository = BookRepositoryImpl(apiService);
     final memberRepository = MemberRepositoryImpl(apiService);
     final borrowingRepository = BorrowingRepositoryImpl(
@@ -74,10 +80,16 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    // Tap Login button to reach Dashboard
+    // Enter required admin credentials and tap Login button to reach Dashboard
+    final textFields = find.byType(TextFormField);
+    expect(textFields, findsNWidgets(2));
+    await tester.enterText(textFields.at(0), 'admin');
+    await tester.enterText(textFields.at(1), 'admin123');
+
     final loginButton = find.text('लॉगिन करा');
     expect(loginButton, findsOneWidget);
     await tester.tap(loginButton);
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
 
     // Verify Dashboard rendered with statistics
@@ -91,7 +103,7 @@ void main() {
   });
 
   testWidgets('AddEditBookScreen has single Book Title and Author fields and does not show separate language fields', (WidgetTester tester) async {
-    final apiService = ApiService();
+    final apiService = ApiService(isDemoMode: true);
     final bookRepository = BookRepositoryImpl(apiService);
 
     await tester.pumpWidget(
@@ -116,7 +128,7 @@ void main() {
   });
 
   testWidgets('AddEditMemberScreen has single Full Name field and does not show separate language fields', (WidgetTester tester) async {
-    final apiService = ApiService();
+    final apiService = ApiService(isDemoMode: true);
     final memberRepository = MemberRepositoryImpl(apiService);
 
     await tester.pumpWidget(

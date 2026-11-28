@@ -18,6 +18,7 @@ class MemberRepositoryImpl extends ChangeNotifier implements MemberRepository {
   List<Member> _members = [];
   bool _isLoading = false;
   String? _errorMessage;
+  Future<List<Member>>? _inFlightGetMembers;
 
   @override
   List<Member> get members => List.unmodifiable(_members);
@@ -60,6 +61,12 @@ class MemberRepositoryImpl extends ChangeNotifier implements MemberRepository {
       return _members;
     }
 
+    return _inFlightGetMembers ??= _fetchMembers().whenComplete(() {
+      _inFlightGetMembers = null;
+    });
+  }
+
+  Future<List<Member>> _fetchMembers() async {
     _isLoading = true;
     _errorMessage = null;
 

@@ -25,6 +25,7 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
   List<BorrowRecord> _records = [];
   bool _isLoading = false;
   String? _errorMessage;
+  Future<List<BorrowRecord>>? _inFlightGetAllRecords;
 
   @override
   List<BorrowRecord> get records => List.unmodifiable(_records);
@@ -71,6 +72,12 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
       return _records;
     }
 
+    return _inFlightGetAllRecords ??= _fetchAllRecords().whenComplete(() {
+      _inFlightGetAllRecords = null;
+    });
+  }
+
+  Future<List<BorrowRecord>> _fetchAllRecords() async {
     _isLoading = true;
     _errorMessage = null;
 

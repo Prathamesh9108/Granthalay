@@ -12,6 +12,7 @@ void main() async {
   // Initialize Core Services and State Providers
   final localeProvider = LocaleProvider();
   final apiService = ApiService();
+  await apiService.ensureInitialized();
 
   // Initialize Repositories with In-Memory Demo Data & REST API connectivity
   final bookRepository = BookRepositoryImpl(apiService);
