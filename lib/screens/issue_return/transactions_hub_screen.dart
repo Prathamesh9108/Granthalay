@@ -7,6 +7,7 @@ import '../../repositories/borrowing_repository.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/custom_card.dart';
+import '../../widgets/book_identifier_badges.dart';
 
 class TransactionsHubScreen extends StatefulWidget {
   final BorrowingRepository borrowingRepository;
@@ -44,18 +45,9 @@ class _TransactionsHubScreenState extends State<TransactionsHubScreen> with Sing
     super.dispose();
   }
 
-  List<BorrowRecord> _filterRecords(List<BorrowRecord> list, Locale locale) {
-    if (_searchQuery.isEmpty) return list;
-    return list.where((r) {
-      final title = r.displayBookTitle(locale).toLowerCase();
-      final member = r.displayMemberName(locale).toLowerCase();
-      final bookCode = r.bookCode.toLowerCase();
-      final memberCode = r.memberCode.toLowerCase();
-      return title.contains(_searchQuery) ||
-          member.contains(_searchQuery) ||
-          bookCode.contains(_searchQuery) ||
-          memberCode.contains(_searchQuery);
-    }).toList();
+  List<BorrowRecord> _filterRecords(List<BorrowRecord> list) {
+    if (_searchQuery.trim().isEmpty) return list;
+    return list.where((r) => r.matchesSearch(_searchQuery)).toList();
   }
 
   Future<void> _fetchRecords() async {
@@ -171,9 +163,7 @@ class _TransactionsHubScreenState extends State<TransactionsHubScreen> with Sing
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: locale.languageCode == 'mr'
-                    ? 'पुस्तक, सभासद किंवा कोड शोधा...'
-                    : 'Search by book, member or code...',
+                hintText: l10n.searchIssuedRecordPlaceholder,
                 prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
@@ -210,9 +200,9 @@ class _TransactionsHubScreenState extends State<TransactionsHubScreen> with Sing
               listenable: widget.borrowingRepository as Listenable,
               builder: (context, _) {
                 final allRecords = widget.borrowingRepository.records;
-                final issuedRecords = _filterRecords(allRecords.where((r) => !r.isReturned).toList(), locale);
-                final overdueRecords = _filterRecords(allRecords.where((r) => r.isCurrentlyOverdue).toList(), locale);
-                final returnedRecords = _filterRecords(allRecords.where((r) => r.isReturned).toList(), locale);
+                final issuedRecords = _filterRecords(allRecords.where((r) => !r.isReturned).toList());
+                final overdueRecords = _filterRecords(allRecords.where((r) => r.isCurrentlyOverdue).toList());
+                final returnedRecords = _filterRecords(allRecords.where((r) => r.isReturned).toList());
 
                 return TabBarView(
                   controller: _tabController,
@@ -289,18 +279,13 @@ class _TransactionsHubScreenState extends State<TransactionsHubScreen> with Sing
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      rec.bookCode,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: BookIdentifierBadges(
+                      bookCode: rec.bookCode,
+                      isbn: rec.bookIsbn,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   StatusBadge.borrowStatus(
                     borrowStatus: rec.actualStatus,
                     compact: true,

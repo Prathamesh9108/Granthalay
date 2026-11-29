@@ -8,6 +8,7 @@ import '../../widgets/search_field.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/custom_card.dart';
+import '../../widgets/book_identifier_badges.dart';
 
 class ReturnedBooksScreen extends StatefulWidget {
   final BorrowingRepository borrowingRepository;
@@ -47,17 +48,7 @@ class _ReturnedBooksScreenState extends State<ReturnedBooksScreen> {
         builder: (context, _) {
           final returnedRecords =
               widget.borrowingRepository.records.where((r) => r.isReturned).toList();
-          final q = _searchQuery.trim().toLowerCase();
-
-          final filtered = returnedRecords.where((r) {
-            if (q.isEmpty) return true;
-            return r.bookTitleMr.toLowerCase().contains(q) ||
-                r.bookTitleEn.toLowerCase().contains(q) ||
-                r.memberNameMr.toLowerCase().contains(q) ||
-                r.memberNameEn.toLowerCase().contains(q) ||
-                r.bookCode.toLowerCase().contains(q) ||
-                r.memberCode.toLowerCase().contains(q);
-          }).toList();
+          final filtered = returnedRecords.where((r) => r.matchesSearch(_searchQuery)).toList();
 
           return Column(
             children: [
@@ -103,22 +94,13 @@ class _ReturnedBooksScreenState extends State<ReturnedBooksScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.surfaceVariant,
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          rec.bookCode,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                      Expanded(
+                                        child: BookIdentifierBadges(
+                                          bookCode: rec.bookCode,
+                                          isbn: rec.bookIsbn,
                                         ),
                                       ),
-                                      const Spacer(),
+                                      const SizedBox(width: 8),
                                       StatusBadge.borrowStatus(
                                         borrowStatus: BorrowStatus.returned,
                                         compact: true,

@@ -42,7 +42,7 @@
   "noRecentTransactions": "कोणतेही अलीकडील व्यवहार आढळले नाहीत.",
 
   "booksTitle": "पुस्तकांची यादी",
-  "searchBooksPlaceholder": "नाव, लेखक, संकेतांक किंवा वर्गवारी शोधा...",
+  "searchBooksPlaceholder": "नाव, अनुक्रमांक (कोड), लेखक किंवा ISBN शोधा...",
   "filterAll": "सर्व",
   "filterAvailable": "उपलब्ध",
   "filterUnavailable": "अनुपलब्ध",
@@ -122,7 +122,7 @@
   "confirmIssueButton": "पुस्तक वाटप निश्चित करा",
 
   "returnBookTitle": "पुस्तक परत जमा",
-  "searchIssuedRecordPlaceholder": "सभासदाचे नाव किंवा पुस्तक शोधा...",
+  "searchIssuedRecordPlaceholder": "सभासद, पुस्तक, कोड किंवा ISBN शोधा...",
   "returnConfirmPrompt": "तुम्हाला खात्री आहे की हे पुस्तक परत जमा करायचे आहे?",
   "returnSuccess": "पुस्तक यशस्वीरित्या परत जमा झाले (डेमो व्यवहार).",
   "recordAlreadyReturned": "हे पुस्तक आधीच परत जमा करण्यात आले आहे.",

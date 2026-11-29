@@ -120,7 +120,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchBooksPlaceholder =>
-      'Search by title, author, code, or category...';
+      'Search by name, index/code, author, or ISBN...';
 
   @override
   String get filterAll => 'All';
@@ -341,7 +341,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchIssuedRecordPlaceholder =>
-      'Search by member or book title...';
+      'Search by member, book title, code, or ISBN...';
 
   @override
   String get returnConfirmPrompt =>

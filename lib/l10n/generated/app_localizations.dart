@@ -317,7 +317,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchBooksPlaceholder.
   ///
   /// In mr, this message translates to:
-  /// **'नाव, लेखक, संकेतांक किंवा वर्गवारी शोधा...'**
+  /// **'नाव, अनुक्रमांक (कोड), लेखक किंवा ISBN शोधा...'**
   String get searchBooksPlaceholder;
 
   /// No description provided for @filterAll.
@@ -743,7 +743,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchIssuedRecordPlaceholder.
   ///
   /// In mr, this message translates to:
-  /// **'सभासदाचे नाव किंवा पुस्तक शोधा...'**
+  /// **'सभासद, पुस्तक, कोड किंवा ISBN शोधा...'**
   String get searchIssuedRecordPlaceholder;
 
   /// No description provided for @returnConfirmPrompt.

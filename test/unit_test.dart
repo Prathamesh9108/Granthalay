@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:granthalay/core/constants/app_constants.dart';
+import 'package:granthalay/models/book.dart';
 import 'package:granthalay/models/borrow_record.dart';
 import 'package:granthalay/services/api_service.dart';
+import 'package:granthalay/services/auth_session.dart';
 import 'package:granthalay/repositories/book_repository.dart';
 import 'package:granthalay/repositories/member_repository.dart';
 import 'package:granthalay/repositories/borrowing_repository.dart';
@@ -128,5 +130,102 @@ void main() {
       expect(stats.totalMembers, greaterThan(0));
       expect(stats.totalCopies, greaterThanOrEqualTo(stats.availableCopies));
     });
+
+    test('Book search matches name, index/bookCode, and ISBN variants', () {
+      const book = Book(
+        id: '14',
+        bookCode: '10',
+        titleMr: 'अतिशय क्षेत्र सावरगाव',
+        titleEn: 'Atishay Kshetra Sawargaon',
+        authorMr: 'शिवाजी सावंत',
+        authorEn: 'Shivaji Sawant',
+        category: 'इतिहास (History)',
+        isbn: '978-81-7766-321-1',
+        totalCopies: 3,
+        availableCopies: 3,
+      );
+
+      expect(book.matchesSearch('सावरगाव'), isTrue);
+      expect(book.matchesSearch('Sawargaon'), isTrue);
+      expect(book.matchesSearch('10'), isTrue);
+      expect(book.matchesSearch('#10'), isTrue);
+      expect(book.matchesSearch('978-81-7766-321-1'), isTrue);
+      expect(book.matchesSearch('9788177663211'), isTrue);
+      expect(book.matchesSearch('#978-81-7766-321-1'), isTrue);
+      expect(book.matchesSearch('#'), isFalse);
+      expect(book.matchesSearch('99999'), isFalse);
+    });
+
+    test('Borrow records are enriched with book ISBN and match ISBN search', () async {
+      final records = await borrowingRepo.getAllRecords();
+      final bk001Record = records.firstWhere((r) => r.bookCode == 'BK-001');
+
+      expect(bk001Record.bookIsbn, '978-81-7766-321-1');
+      expect(bk001Record.matchesSearch('978-81-7766-321-1'), isTrue);
+      expect(bk001Record.matchesSearch('9788177663211'), isTrue);
+      expect(bk001Record.matchesSearch('#978-81-7766-321-1'), isTrue);
+      expect(bk001Record.matchesSearch('BK-001'), isTrue);
+      expect(bk001Record.matchesSearch('000-00-0000'), isFalse);
+    });
   });
+
+  group('AuthSession Persistence Tests', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test('Saves and clears login session in SharedPreferences', () async {
+      expect(await AuthSession.isLoggedIn(), isFalse);
+
+      await AuthSession.saveLogin('admin');
+      expect(await AuthSession.isLoggedIn(), isTrue);
+
+      await AuthSession.clearSession();
+      expect(await AuthSession.isLoggedIn(), isFalse);
+    });
+  });
+
+  group('Live Mode Dashboard Statistics Reconciliation Tests', () {
+    test('Uses actual empty borrow_books records (0) when backend statistics reports stale issuedBooks', () async {
+      SharedPreferences.setMockInitialValues({'is_demo_mode': false});
+      final liveApi = _FakeLiveApiService();
+      final bookRepo = BookRepositoryImpl(liveApi);
+      final memberRepo = MemberRepositoryImpl(liveApi);
+      final borrowingRepo = BorrowingRepositoryImpl(liveApi, bookRepo, memberRepo);
+
+      final stats = await borrowingRepo.getDashboardStats();
+
+      expect(stats.totalBooks, 1117);
+      expect(stats.availableCopies, 5085);
+      expect(stats.issuedBooks, 0);
+      expect(stats.overdueBooks, 0);
+      expect(stats.totalReturned, 0);
+    });
+  });
+}
+
+class _FakeLiveApiService extends ApiService {
+  _FakeLiveApiService() : super(isDemoMode: false);
+
+  @override
+  Future<dynamic> get(String path, {Map<String, dynamic>? queryParams}) async {
+    if (path == '/dashboard/statistics') {
+      return {
+        'totalBooks': 1117,
+        'totalCopies': 5089,
+        'availableCopies': 5085,
+        'issuedBooks': 4,
+        'totalMembers': 0,
+        'overdueBooks': 0,
+        'totalReturned': 0,
+      };
+    }
+    if (path.startsWith('/borrow-records')) {
+      return {'content': <dynamic>[], 'totalElements': 0};
+    }
+    if (path.startsWith('/books') || path.startsWith('/members')) {
+      return <dynamic>[];
+    }
+    return <dynamic>[];
+  }
 }

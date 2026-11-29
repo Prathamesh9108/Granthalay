@@ -5,6 +5,7 @@ import '../../core/localization/locale_provider.dart';
 import '../../core/routing/app_routes.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../services/api_service.dart';
+import '../../services/auth_session.dart';
 import '../../widgets/custom_card.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -39,9 +40,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () {
+            onPressed: () async {
+              final navigator = Navigator.of(context, rootNavigator: true);
               Navigator.pop(ctx);
-              Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
+              await AuthSession.clearSession();
+              if (!mounted) return;
+              navigator.pushNamedAndRemoveUntil(
                 AppRoutes.login,
                 (route) => false,
               );

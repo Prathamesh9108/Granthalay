@@ -29,6 +29,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   DashboardStats _stats = DashboardStats.empty();
   bool _isStatsLoading = false;
+  bool _reloadPending = false;
 
   @override
   void initState() {
@@ -56,7 +57,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadStats() async {
-    if (!mounted || _isStatsLoading) return;
+    if (!mounted) return;
+    if (_isStatsLoading) {
+      _reloadPending = true;
+      return;
+    }
     _isStatsLoading = true;
     try {
       final stats = await widget.borrowingRepository.getDashboardStats();
@@ -67,6 +72,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     } finally {
       _isStatsLoading = false;
+      if (_reloadPending && mounted) {
+        _reloadPending = false;
+        _loadStats();
+      }
     }
   }
 
@@ -108,6 +117,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: RefreshIndicator(
         onRefresh: () async {
           await widget.bookRepository.getBooks();
+          await widget.borrowingRepository.getAllRecords();
           await _loadStats();
         },
         child: SingleChildScrollView(

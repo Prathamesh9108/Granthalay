@@ -4,6 +4,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/localization/locale_provider.dart';
 import '../../core/routing/app_routes.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../services/auth_session.dart';
 
 class LoginScreen extends StatefulWidget {
   final LocaleProvider localeProvider;
@@ -63,6 +64,8 @@ class _LoginScreenState extends State<LoginScreen> {
       }
       return;
     }
+
+    await AuthSession.saveLogin(username);
 
     if (mounted) {
       setState(() {

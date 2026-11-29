@@ -55,6 +55,8 @@ class ApiService extends ChangeNotifier {
 
   Future<void> _loadConfig() async {
     try {
+      final previousBaseUrl = _baseUrl;
+      final previousDemoMode = _isDemoMode;
       final prefs = await SharedPreferences.getInstance();
       final savedUrl = prefs.getString(AppConstants.keyApiBaseUrl);
       final savedDemoMode = prefs.getBool(AppConstants.keyIsDemoMode);
@@ -76,7 +78,9 @@ class ApiService extends ChangeNotifier {
           await prefs.setBool(AppConstants.keyIsDemoMode, false);
         }
       }
-      notifyListeners();
+      if (_baseUrl != previousBaseUrl || _isDemoMode != previousDemoMode) {
+        notifyListeners();
+      }
     } catch (_) {}
   }
 

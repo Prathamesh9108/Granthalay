@@ -168,15 +168,7 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final filtered = books.where((b) {
-              final q = filter.trim().toLowerCase();
-              if (q.isEmpty) return true;
-              return b.titleMr.toLowerCase().contains(q) ||
-                  b.titleEn.toLowerCase().contains(q) ||
-                  b.bookCode.toLowerCase().contains(q) ||
-                  b.authorMr.toLowerCase().contains(q) ||
-                  b.authorEn.toLowerCase().contains(q);
-            }).toList();
+            final filtered = books.where((b) => b.matchesSearch(filter)).toList();
 
             return DraggableScrollableSheet(
               initialChildSize: 0.75,
@@ -244,7 +236,9 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                                   color: hasCopies ? AppColors.textPrimary : AppColors.textMuted,
                                 ),
                               ),
-                              subtitle: Text('${b.bookCode} • ${b.displayAuthor(locale)}'),
+                              subtitle: Text(
+                                '${b.bookCode}${b.isbn.isNotEmpty ? ' • #${b.isbn}' : ''}${b.displayAuthor(locale).isNotEmpty ? ' • ${b.displayAuthor(locale)}' : ''}',
+                              ),
                               trailing: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
@@ -364,6 +358,7 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
       id: '',
       bookId: _selectedBook!.id,
       bookCode: _selectedBook!.bookCode,
+      bookIsbn: _selectedBook!.isbn,
       bookTitleMr: _selectedBook!.titleMr,
       bookTitleEn: _selectedBook!.titleEn,
       bookAuthorMr: _selectedBook!.authorMr,

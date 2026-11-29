@@ -24,8 +24,11 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
 
   List<BorrowRecord> _records = [];
   bool _isLoading = false;
+  bool _hasLoadedRecords = false;
   String? _errorMessage;
   Future<List<BorrowRecord>>? _inFlightGetAllRecords;
+  String _lastBaseUrl = '';
+  bool _lastIsDemoMode = false;
 
   @override
   List<BorrowRecord> get records => List.unmodifiable(_records);
@@ -37,6 +40,11 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
     this._bookRepository,
     this._memberRepository,
   ) {
+    _lastBaseUrl = _apiService.baseUrl;
+    _lastIsDemoMode = _apiService.isDemoMode;
+    if (_bookRepository is Listenable) {
+      (_bookRepository as Listenable).addListener(_onBooksUpdated);
+    }
     if (_apiService.isDemoMode) {
       _initDemoData();
     } else {
@@ -46,7 +54,26 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
     _apiService.addListener(_onApiServiceChanged);
   }
 
+  void _onBooksUpdated() {
+    if (_records.isEmpty) return;
+    final enriched = _enrichRecordsWithBookIsbn(_records);
+    for (var i = 0; i < _records.length; i++) {
+      if (enriched[i].bookIsbn != _records[i].bookIsbn) {
+        _records = enriched;
+        notifyListeners();
+        break;
+      }
+    }
+  }
+
   void _onApiServiceChanged() {
+    if (_apiService.baseUrl == _lastBaseUrl &&
+        _apiService.isDemoMode == _lastIsDemoMode) {
+      return;
+    }
+    _lastBaseUrl = _apiService.baseUrl;
+    _lastIsDemoMode = _apiService.isDemoMode;
+    _hasLoadedRecords = false;
     if (_apiService.isDemoMode) {
       _initDemoData();
       notifyListeners();
@@ -58,12 +85,41 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
 
   @override
   void dispose() {
+    if (_bookRepository is Listenable) {
+      (_bookRepository as Listenable).removeListener(_onBooksUpdated);
+    }
     _apiService.removeListener(_onApiServiceChanged);
     super.dispose();
   }
 
   void _initDemoData() {
-    _records = DemoData.getInitialBorrowRecords();
+    _records = _enrichRecordsWithBookIsbn(DemoData.getInitialBorrowRecords());
+  }
+
+  List<BorrowRecord> _enrichRecordsWithBookIsbn(List<BorrowRecord> items) {
+    final books = _bookRepository.books;
+    if (books.isEmpty || items.isEmpty) return items;
+
+    final isbnById = <String, String>{};
+    final isbnByCode = <String, String>{};
+    for (final book in books) {
+      if (book.isbn.isEmpty) continue;
+      if (book.id.isNotEmpty) isbnById[book.id] = book.isbn;
+      if (book.bookCode.isNotEmpty) isbnByCode[book.bookCode] = book.isbn;
+    }
+
+    return items.map((r) {
+      if (r.bookIsbn.isNotEmpty) return r;
+      final isbn = isbnById[r.bookId] ?? isbnByCode[r.bookCode] ?? '';
+      return isbn.isNotEmpty ? r.copyWith(bookIsbn: isbn) : r;
+    }).toList();
+  }
+
+  List<BorrowRecord> _parseAndEnrichRecords(List<dynamic> items) {
+    final parsed = items
+        .map((item) => BorrowRecord.fromJson(item as Map<String, dynamic>))
+        .toList();
+    return _enrichRecordsWithBookIsbn(parsed);
   }
 
   @override
@@ -82,14 +138,15 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
     _errorMessage = null;
 
     try {
-      final response = await _apiService.get('/borrow-records');
-      List<dynamic> items = [];
-      if (response is List) {
-        items = response;
-      } else if (response is Map && response['content'] is List) {
-        items = response['content'] as List<dynamic>;
+      dynamic response;
+      try {
+        response = await _apiService.get('/borrow-records?size=5000');
+      } catch (_) {
+        response = await _apiService.get('/borrow-records');
       }
-      _records = items.map((item) => BorrowRecord.fromJson(item as Map<String, dynamic>)).toList();
+      final items = _extractList(response);
+      _records = _parseAndEnrichRecords(items);
+      _hasLoadedRecords = true;
       notifyListeners();
       return _records;
     } catch (e) {
@@ -117,7 +174,7 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
         final response = await _apiService.get('/borrow-records/issued');
         final items = _extractList(response);
         if (items.isNotEmpty) {
-          return items.map((item) => BorrowRecord.fromJson(item as Map<String, dynamic>)).toList();
+          return _parseAndEnrichRecords(items);
         }
       } catch (_) {}
       return _records.where((r) => !r.isReturned).toList();
@@ -133,7 +190,7 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
         final response = await _apiService.get('/borrow-records/overdue');
         final items = _extractList(response);
         if (items.isNotEmpty) {
-          return items.map((item) => BorrowRecord.fromJson(item as Map<String, dynamic>)).toList();
+          return _parseAndEnrichRecords(items);
         }
       } catch (_) {}
       return _records.where((r) => r.isCurrentlyOverdue).toList();
@@ -149,7 +206,7 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
         final response = await _apiService.get('/members/$memberId/borrow-history');
         final items = _extractList(response);
         if (items.isNotEmpty) {
-          return items.map((item) => BorrowRecord.fromJson(item as Map<String, dynamic>)).toList();
+          return _parseAndEnrichRecords(items);
         }
       } catch (_) {}
       return _records.where((r) => r.memberId == memberId).toList();
@@ -167,10 +224,12 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
         await _bookRepository.updateCopies(record.bookId, -1);
 
         final newId = (DateTime.now().millisecondsSinceEpoch % 100000).toString();
-        final createdRecord = record.copyWith(
-          id: record.id.isEmpty ? newId : record.id,
-          status: BorrowStatus.issued,
-        );
+        final createdRecord = _enrichRecordsWithBookIsbn([
+          record.copyWith(
+            id: record.id.isEmpty ? newId : record.id,
+            status: BorrowStatus.issued,
+          ),
+        ]).first;
         _records.insert(0, createdRecord);
         _isLoading = false;
         notifyListeners();
@@ -184,7 +243,12 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
           'dueDate': record.dueDate.toIso8601String().split('T')[0],
         };
         final response = await _apiService.post('/borrow-records/issue', payload);
-        final createdRecord = BorrowRecord.fromJson(response as Map<String, dynamic>);
+        final parsed = BorrowRecord.fromJson(response as Map<String, dynamic>);
+        final createdRecord = _enrichRecordsWithBookIsbn([
+          parsed.bookIsbn.isEmpty && record.bookIsbn.isNotEmpty
+              ? parsed.copyWith(bookIsbn: record.bookIsbn)
+              : parsed,
+        ]).first;
         _records.insert(0, createdRecord);
         await _bookRepository.updateCopies(record.bookId, -1);
         _isLoading = false;
@@ -230,7 +294,9 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
       } else {
         // Post to Spring Boot /api/borrow-records/{id}/return
         final response = await _apiService.post('/borrow-records/$recordId/return', {});
-        final updated = BorrowRecord.fromJson(response as Map<String, dynamic>);
+        final updated = _enrichRecordsWithBookIsbn([
+          BorrowRecord.fromJson(response as Map<String, dynamic>),
+        ]).first;
         final index = _records.indexWhere((r) => r.id == recordId);
         if (index != -1) {
           _records[index] = updated;
@@ -293,6 +359,10 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
         categoryDistribution: categoryMap,
       );
     } else {
+      if (!_hasLoadedRecords) {
+        await getAllRecords();
+      }
+
       int localOverdue = 0;
       int localIssued = 0;
       int localReturned = 0;
@@ -323,9 +393,17 @@ class BorrowingRepositoryImpl extends ChangeNotifier implements BorrowingReposit
       }
 
       if (stats != null) {
-        final effectiveOverdue = stats.overdueBooks > localOverdue ? stats.overdueBooks : localOverdue;
-        final effectiveIssued = stats.issuedBooks > localIssued ? stats.issuedBooks : localIssued;
-        final effectiveReturned = stats.totalReturned > localReturned ? stats.totalReturned : localReturned;
+        // Authoritative transaction counts come from borrow_books when fetched,
+        // avoiding stale totals when the backend derives issuedBooks from totalCopies - availableCopies.
+        final effectiveOverdue = _hasLoadedRecords
+            ? localOverdue
+            : (stats.overdueBooks > localOverdue ? stats.overdueBooks : localOverdue);
+        final effectiveIssued = _hasLoadedRecords
+            ? localIssued
+            : (stats.issuedBooks > localIssued ? stats.issuedBooks : localIssued);
+        final effectiveReturned = _hasLoadedRecords
+            ? localReturned
+            : (stats.totalReturned > localReturned ? stats.totalReturned : localReturned);
         return stats.copyWith(
           overdueBooks: effectiveOverdue,
           issuedBooks: effectiveIssued,

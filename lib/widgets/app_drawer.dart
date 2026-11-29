@@ -5,6 +5,7 @@ import '../core/localization/locale_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../core/routing/app_routes.dart';
 import '../services/api_service.dart';
+import '../services/auth_session.dart';
 
 class AppDrawer extends StatelessWidget {
   final LocaleProvider localeProvider;
@@ -207,12 +208,15 @@ class AppDrawer extends StatelessWidget {
             child: Text(l10n.cancel),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              final navigator = Navigator.of(context, rootNavigator: true);
               Navigator.pop(ctx);
+              await AuthSession.clearSession();
+              if (!context.mounted) return;
               if (onLogout != null) {
                 onLogout!();
               } else {
-                Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
+                navigator.pushNamedAndRemoveUntil(
                   AppRoutes.login,
                   (route) => false,
                 );

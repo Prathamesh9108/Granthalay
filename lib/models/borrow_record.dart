@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/search_utils.dart';
 
 enum BorrowStatus {
   issued,
@@ -34,6 +35,7 @@ class BorrowRecord {
   final String id;
   final String bookId;
   final String bookCode;
+  final String bookIsbn;
   final String bookTitleMr;
   final String bookTitleEn;
   final String bookAuthorMr;
@@ -52,6 +54,7 @@ class BorrowRecord {
     required this.id,
     required this.bookId,
     required this.bookCode,
+    this.bookIsbn = '',
     this.bookTitleMr = '',
     this.bookTitleEn = '',
     this.bookAuthorMr = '',
@@ -95,6 +98,22 @@ class BorrowRecord {
     return BorrowStatus.issued;
   }
 
+  /// Matches this record by book title/author, book code/index, ISBN, or member details.
+  bool matchesSearch(String rawQuery) {
+    final query = rawQuery.trim().toLowerCase();
+    if (query.isEmpty) return true;
+
+    return SearchUtils.matchesCodeOrIsbn(query, code: bookCode, isbn: bookIsbn) ||
+        bookTitleMr.toLowerCase().contains(query) ||
+        bookTitleEn.toLowerCase().contains(query) ||
+        bookAuthorMr.toLowerCase().contains(query) ||
+        bookAuthorEn.toLowerCase().contains(query) ||
+        memberNameMr.toLowerCase().contains(query) ||
+        memberNameEn.toLowerCase().contains(query) ||
+        memberCode.toLowerCase().contains(query) ||
+        memberPhone.toLowerCase().contains(query);
+  }
+
   String displayBookTitle(Locale locale) {
     if (locale.languageCode == 'mr') {
       return bookTitleMr.isNotEmpty ? bookTitleMr : bookTitleEn;
@@ -115,6 +134,7 @@ class BorrowRecord {
     String? id,
     String? bookId,
     String? bookCode,
+    String? bookIsbn,
     String? bookTitleMr,
     String? bookTitleEn,
     String? bookAuthorMr,
@@ -133,6 +153,7 @@ class BorrowRecord {
       id: id ?? this.id,
       bookId: bookId ?? this.bookId,
       bookCode: bookCode ?? this.bookCode,
+      bookIsbn: bookIsbn ?? this.bookIsbn,
       bookTitleMr: bookTitleMr ?? this.bookTitleMr,
       bookTitleEn: bookTitleEn ?? this.bookTitleEn,
       bookAuthorMr: bookAuthorMr ?? this.bookAuthorMr,
@@ -150,10 +171,17 @@ class BorrowRecord {
   }
 
   factory BorrowRecord.fromJson(Map<String, dynamic> json) {
+    final nestedBook = json['book'];
+    final parsedIsbn = (json['bookIsbn'] as String?) ??
+        (json['isbn'] as String?) ??
+        (nestedBook is Map ? (nestedBook['isbn'] as String?) : null) ??
+        '';
+
     return BorrowRecord(
       id: json['id']?.toString() ?? '',
       bookId: json['bookId']?.toString() ?? '',
       bookCode: json['bookCode'] as String? ?? '',
+      bookIsbn: parsedIsbn,
       bookTitleMr: json['bookTitleMr'] as String? ?? '',
       bookTitleEn: json['bookTitleEn'] as String? ?? '',
       bookAuthorMr: json['bookAuthorMr'] as String? ?? '',
@@ -179,6 +207,7 @@ class BorrowRecord {
       'id': id,
       'bookId': bookId,
       'bookCode': bookCode,
+      'bookIsbn': bookIsbn,
       'bookTitleMr': bookTitleMr,
       'bookTitleEn': bookTitleEn,
       'bookAuthorMr': bookAuthorMr,

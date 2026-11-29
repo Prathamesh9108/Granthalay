@@ -10,7 +10,10 @@ import 'package:granthalay/repositories/member_repository.dart';
 import 'package:granthalay/repositories/borrowing_repository.dart';
 import 'package:granthalay/l10n/generated/app_localizations.dart';
 import 'package:granthalay/screens/books/add_edit_book_screen.dart';
+import 'package:granthalay/screens/books/books_list_screen.dart';
+import 'package:granthalay/screens/issue_return/transactions_hub_screen.dart';
 import 'package:granthalay/screens/members/add_edit_member_screen.dart';
+import 'package:granthalay/services/auth_session.dart';
 
 void main() {
   setUp(() {
@@ -100,6 +103,111 @@ void main() {
 
     // Verify statistics are not 0 but populated from demo data
     expect(find.text('12'), findsWidgets); // total books in initial demo data is 12
+    expect(await AuthSession.isLoggedIn(), isTrue);
+  });
+
+  testWidgets('Saved login session skips LoginScreen after SplashScreen', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      AppConstants.keyIsLoggedIn: true,
+      AppConstants.keyUsername: 'admin',
+    });
+
+    final localeProvider = LocaleProvider();
+    final apiService = ApiService(isDemoMode: true);
+    final bookRepository = BookRepositoryImpl(apiService);
+    final memberRepository = MemberRepositoryImpl(apiService);
+    final borrowingRepository = BorrowingRepositoryImpl(
+      apiService,
+      bookRepository,
+      memberRepository,
+    );
+
+    await tester.pumpWidget(
+      GranthalayApp(
+        localeProvider: localeProvider,
+        apiService: apiService,
+        bookRepository: bookRepository,
+        memberRepository: memberRepository,
+        borrowingRepository: borrowingRepository,
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    // Should navigate straight to Dashboard without showing LoginScreen
+    expect(find.text('लॉगिन करा'), findsNothing);
+    expect(find.text('एकूण पुस्तके'), findsOneWidget);
+  });
+
+  testWidgets('BooksListScreen searches books by name, index/bookCode, and ISBN', (WidgetTester tester) async {
+    final apiService = ApiService(isDemoMode: true);
+    final bookRepository = BookRepositoryImpl(apiService);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: BooksListScreen(bookRepository: bookRepository),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final searchInput = find.byType(TextField);
+    expect(searchInput, findsOneWidget);
+
+    // Search by ISBN without hyphens
+    await tester.enterText(searchInput, '9788171851129');
+    await tester.pumpAndSettle();
+    expect(find.text('Yayati'), findsOneWidget);
+    expect(find.text('Mrityunjay'), findsNothing);
+
+    // Search by index/bookCode
+    await tester.enterText(searchInput, 'BK-002');
+    await tester.pumpAndSettle();
+    expect(find.text('Shyamchi Aai'), findsOneWidget);
+    expect(find.text('Yayati'), findsNothing);
+
+    // Search by book name
+    await tester.enterText(searchInput, 'Mrityunjay');
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(ListView), matching: find.text('Mrityunjay')),
+      findsOneWidget,
+    );
+    expect(find.text('BK-001'), findsOneWidget);
+    expect(find.text('Shyamchi Aai'), findsNothing);
+  });
+
+  testWidgets('TransactionsHubScreen searches transactions by ISBN number', (WidgetTester tester) async {
+    final apiService = ApiService(isDemoMode: true);
+    final bookRepository = BookRepositoryImpl(apiService);
+    final memberRepository = MemberRepositoryImpl(apiService);
+    final borrowingRepository = BorrowingRepositoryImpl(
+      apiService,
+      bookRepository,
+      memberRepository,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: TransactionsHubScreen(borrowingRepository: borrowingRepository),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final searchInput = find.byType(TextField);
+    expect(searchInput, findsOneWidget);
+
+    // BK-004 (Batatyachi Chawl) has ISBN 978-81-7434-230-0
+    await tester.enterText(searchInput, '9788174342300');
+    await tester.pumpAndSettle();
+    expect(find.text('Batatyachi Chawl'), findsOneWidget);
+    expect(find.text('Mrityunjay'), findsNothing);
   });
 
   testWidgets('AddEditBookScreen has single Book Title and Author fields and does not show separate language fields', (WidgetTester tester) async {

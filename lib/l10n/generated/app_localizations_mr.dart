@@ -122,7 +122,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get searchBooksPlaceholder =>
-      'नाव, लेखक, संकेतांक किंवा वर्गवारी शोधा...';
+      'नाव, अनुक्रमांक (कोड), लेखक किंवा ISBN शोधा...';
 
   @override
   String get filterAll => 'सर्व';
@@ -343,7 +343,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get searchIssuedRecordPlaceholder =>
-      'सभासदाचे नाव किंवा पुस्तक शोधा...';
+      'सभासद, पुस्तक, कोड किंवा ISBN शोधा...';
 
   @override
   String get returnConfirmPrompt =>

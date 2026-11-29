@@ -64,14 +64,7 @@ class _BooksListScreenState extends State<BooksListScreen> {
 
           // 1. Search filter
           final filteredBooks = allBooks.where((book) {
-            final query = _searchQuery.trim().toLowerCase();
-            final matchesQuery = query.isEmpty ||
-                book.bookCode.toLowerCase().contains(query) ||
-                book.titleMr.toLowerCase().contains(query) ||
-                book.titleEn.toLowerCase().contains(query) ||
-                book.authorMr.toLowerCase().contains(query) ||
-                book.authorEn.toLowerCase().contains(query) ||
-                book.category.toLowerCase().contains(query);
+            final matchesQuery = book.matchesSearch(_searchQuery);
 
             final matchesAvailability = switch (_availabilityFilter) {
               AvailabilityFilter.all => true,
@@ -105,9 +98,7 @@ class _BooksListScreenState extends State<BooksListScreen> {
                 child: Column(
                   children: [
                     SearchField(
-                      hintText: locale.languageCode == 'mr'
-                          ? 'शीर्षक, लेखक किंवा कोडद्वारे शोधा...'
-                          : 'Search by title, author, or code...',
+                      hintText: l10n.searchBooksPlaceholder,
                       onChanged: (val) {
                         setState(() {
                           _searchQuery = val;

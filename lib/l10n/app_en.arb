@@ -42,7 +42,7 @@
   "noRecentTransactions": "No recent transactions found.",
 
   "booksTitle": "Books Directory",
-  "searchBooksPlaceholder": "Search by title, author, code, or category...",
+  "searchBooksPlaceholder": "Search by name, index/code, author, or ISBN...",
   "filterAll": "All",
   "filterAvailable": "Available",
   "filterUnavailable": "Unavailable",
@@ -122,7 +122,7 @@
   "confirmIssueButton": "Confirm Issue Book",
 
   "returnBookTitle": "Return Book",
-  "searchIssuedRecordPlaceholder": "Search by member or book title...",
+  "searchIssuedRecordPlaceholder": "Search by member, book title, code, or ISBN...",
   "returnConfirmPrompt": "Are you sure you want to record this book return?",
   "returnSuccess": "Book successfully returned (demo transaction).",
   "recordAlreadyReturned": "This book has already been returned.",

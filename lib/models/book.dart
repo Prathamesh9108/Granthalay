@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/search_utils.dart';
 
 class Book {
   final String id;
@@ -32,6 +33,19 @@ class Book {
   bool get isAvailable => availableCopies > 0;
 
   int get issuedCopies => (totalCopies - availableCopies).clamp(0, totalCopies);
+
+  /// Matches this book against a search query by name, author, index/book code, ISBN, or category.
+  bool matchesSearch(String rawQuery) {
+    final query = rawQuery.trim().toLowerCase();
+    if (query.isEmpty) return true;
+
+    return SearchUtils.matchesCodeOrIsbn(query, code: bookCode, isbn: isbn) ||
+        titleMr.toLowerCase().contains(query) ||
+        titleEn.toLowerCase().contains(query) ||
+        authorMr.toLowerCase().contains(query) ||
+        authorEn.toLowerCase().contains(query) ||
+        category.toLowerCase().contains(query);
+  }
 
   String displayTitle(Locale locale) {
     final isEnDigits = RegExp(r'^\d+$').hasMatch(titleEn.trim());

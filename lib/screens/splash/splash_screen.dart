@@ -3,6 +3,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routing/app_routes.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../services/auth_session.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -35,13 +36,20 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     );
 
     _controller.forward();
+    _navigateAfterSplash();
+  }
 
-    // Navigate to main/login screen after splash delay
-    Future.delayed(const Duration(milliseconds: 2200), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, AppRoutes.login);
-      }
-    });
+  Future<void> _navigateAfterSplash() async {
+    final results = await Future.wait<Object?>([
+      Future.delayed(const Duration(milliseconds: 2200)),
+      AuthSession.isLoggedIn(),
+    ]);
+    final isLoggedIn = results[1] as bool? ?? false;
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(
+      context,
+      isLoggedIn ? AppRoutes.main : AppRoutes.login,
+    );
   }
 
   @override
